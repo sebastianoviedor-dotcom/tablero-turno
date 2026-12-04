@@ -1,0 +1,7 @@
+services:
+  - type: web
+    runtime: static
+    name: tablero-turno
+    buildCommand: echo "sitio estático, sin build"
+    staticPublishPath: .
+    autoDeploy: true

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tablero del turno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="operar">
+
+<header class="topbar">
+  <div class="brand">
+    <div class="slab"></div>
+    <div>
+      <h1>Tablero del turno · <span id="local">Mi restaurante</span></h1>
+      <p id="clock">&nbsp;</p>
+    </div>
+  </div>
+  <div class="tools">
+    <span class="conn" id="conn">Conectando…</span>
+    <input type="date" class="date-in" id="fecha" aria-label="Fecha del turno">
+    <div class="seg" id="turnos" role="group" aria-label="Turno"></div>
+    <span class="sep"></span>
+    <button class="tool" id="btn-theme">Tema oscuro</button>
+    <button class="tool" id="btn-mode" aria-pressed="false">Editar plantillas</button>
+    <button class="tool primary" id="btn-new">Nuevo turno</button>
+  </div>
+</header>
+
+<section class="balance">
+  <div class="kpi">
+    <div>Venta<b id="k-venta">0</b></div>
+    <div>Tickets<b id="k-tickets">0</b></div>
+    <div>Ticket promedio<b id="k-prom">–</b></div>
+    <div>Metas logradas<b id="k-metas">0/0</b></div>
+  </div>
+  <div class="track-wrap">
+    <div class="track-label"><span>Avance de venta</span><span id="k-falta"></span></div>
+    <div class="track"><div class="fill" id="track-fill" style="width:0%"></div></div>
+  </div>
+  <div class="kpi">
+    <div>Apertura<b id="k-ap">0/0</b></div>
+    <div>Cierre<b id="k-ci">0/0</b></div>
+  </div>
+</section>
+
+<nav class="tabbar" role="tablist">
+  <button class="tab" role="tab" data-tab="metas">Metas del turno</button>
+  <button class="tab" role="tab" data-tab="apertura">Apertura <span class="hc" id="t-ap">0/0</span></button>
+  <button class="tab" role="tab" data-tab="cierre">Cierre <span class="hc" id="t-ci">0/0</span></button>
+  <button class="tab" role="tab" data-tab="historial">Historial</button>
+  <button class="tab" role="tab" data-tab="ajustes">Encargados y local</button>
+  <label class="who">Encargado <input id="encargado" data-f="encargado" list="lista-enc" placeholder="Nombre de quien lidera" autocomplete="off" maxlength="80"></label>
+  <datalist id="lista-enc"></datalist>
+</nav>
+
+<main id="app"><div class="loading">Cargando datos…</div></main>
+
+<p class="hint" id="hint">Los cambios se guardan en la base de datos (Supabase) y se ven en todos los dispositivos.</p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal"><div class="dialog" role="dialog" aria-modal="true"><h3 id="m-title"></h3><p id="m-text"></p><div class="row" id="m-actions"></div></div></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
