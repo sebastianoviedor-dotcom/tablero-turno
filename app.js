@@ -32,12 +32,46 @@ function dbError(status, body){
   if (status === 401 || status === 403) return "Sin permiso para esta operación.";
   return msg;
 }
+/* ---------- Autenticación (Supabase Auth, usuario + contraseña) ---------- */
+const DOMINIO = "@tablero.local";
+const SESSION_KEY = "tablero-sesion";
+let SES = null;
+try { SES = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch(e){ SES = null; }
+const saveSes = s => { SES = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch(e){} };
+async function authCall(path, body){
+  let res;
+  try { res = await fetch(`${CFG.SUPABASE_URL}/auth/v1/${path}`, {method:"POST", headers:{apikey:CFG.SUPABASE_KEY, "Content-Type":"application/json"}, body:JSON.stringify(body)}); }
+  catch(e){ throw new Error("Sin conexión con el servidor."); }
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(res.status === 400 || res.status === 401 ? "Usuario o contraseña incorrectos." : (d.msg || d.message || "No se pudo iniciar sesión."));
+  return d;
+}
+const toSes = d => ({access_token:d.access_token, refresh_token:d.refresh_token, expires_at:Math.floor(Date.now() / 1000) + (d.expires_in || 3600),
+  usuario:((d.user && d.user.email) || "").replace(DOMINIO, "")});
+async function login(usuario, clave){
+  const u = usuario.trim().toLowerCase();
+  saveSes(toSes(await authCall("token?grant_type=password", {email:u.includes("@") ? u : u + DOMINIO, password:clave})));
+}
+async function token(){
+  if (!SES) throw new Error("Sesión no iniciada");
+  if (SES.expires_at - 60 < Date.now() / 1000){
+    try { const u = SES.usuario; const s = toSes(await authCall("token?grant_type=refresh_token", {refresh_token:SES.refresh_token})); s.usuario = u; saveSes(s); }
+    catch(e){ logout(true); throw new Error("Tu sesión venció. Inicia sesión de nuevo."); }
+  }
+  return SES.access_token;
+}
+function logout(expired){
+  saveSes(null); S.loaded = false; S.turno = null;
+  showLogin(expired ? "Tu sesión venció. Inicia sesión de nuevo." : "");
+}
+
 async function api(method, path, body, prefer){
   let res;
+  const tk = await token();
   try {
     res = await fetch(`${CFG.SUPABASE_URL}/rest/v1/${path}`, {
       method,
-      headers:{apikey:CFG.SUPABASE_KEY, Authorization:"Bearer " + CFG.SUPABASE_KEY, "Content-Type":"application/json",
+      headers:{apikey:CFG.SUPABASE_KEY, Authorization:"Bearer " + tk, "Content-Type":"application/json",
                Prefer: prefer || "return=representation"},
       body: body === undefined ? undefined : JSON.stringify(body)
     });
@@ -45,6 +79,7 @@ async function api(method, path, body, prefer){
   setConn(true);
   const txt = await res.text();
   let data = null; try { data = txt ? JSON.parse(txt) : null; } catch(e){}
+  if (res.status === 401){ logout(true); throw new Error("Tu sesión venció. Inicia sesión de nuevo."); }
   if (!res.ok) throw new Error(dbError(res.status, data));
   return data;
 }
@@ -629,16 +664,42 @@ setInterval(tick, 15000);
 setInterval(async () => {
   const ae = document.activeElement;
   const busy = working || (ae && (ae.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) || $("#modal").classList.contains("show") || document.hidden;
-  if (busy || !S.loaded) return;
+  if (busy || !S.loaded || !SES) return;
   try { await loadTurno(); } catch(e){}
 }, 12000);
 
+/* ================= Login ================= */
+function showLogin(msg){
+  $("#login").classList.add("show"); document.body.classList.add("locked");
+  $("#login-err").textContent = msg || "";
+  $("#demo-box").hidden = !CFG.SHOW_DEMO_ACCESS;
+  $("#lg-user").focus();
+}
+function hideLogin(){ $("#login").classList.remove("show"); document.body.classList.remove("locked"); }
+$("#login-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const u = $("#lg-user").value, p = $("#lg-pass").value, btn = $("#lg-btn"), err = $("#login-err");
+  if (!u.trim() || !p){ err.textContent = "Escribe tu usuario y contraseña."; return; }
+  btn.disabled = true; btn.textContent = "Ingresando…"; err.textContent = "";
+  try { await login(u, p); $("#lg-pass").value = ""; hideLogin(); await start(); }
+  catch(ex){ err.textContent = ex.message; }
+  finally { btn.disabled = false; btn.textContent = "Ingresar"; }
+});
+document.querySelectorAll("[data-fill]").forEach(b => b.addEventListener("click", () => {
+  $("#lg-user").value = b.dataset.fill; $("#lg-pass").value = b.dataset.pass; $("#lg-pass").focus();
+}));
+$("#btn-logout").addEventListener("click", () => confirmar("¿Cerrar sesión?", "Tendrás que ingresar de nuevo con tu usuario y contraseña.", "Cerrar sesión", () => logout(false)));
+
 /* ================= Inicio ================= */
-(async function init(){
+async function start(){
+  $("#user-name").textContent = SES ? SES.usuario : "";
+  S.loaded = false; render();
+  try { await loadBase(); await loadTurno(); }
+  catch(e){ if (!SES) return; S.loaded = true; setConn(false); toast(e.message || "No se pudo conectar"); $("#app").innerHTML = `<div class="panel"><h2>No se pudo cargar</h2><p class="sub">${esc(e.message)}</p><button class="tool primary" onclick="location.reload()">Reintentar</button></div>`; }
+}
+(function init(){
   const th = lsGet("tablero-turno-tema");
   if (th === "dark" || th === "light") setTheme(th);
   else $("#btn-theme").textContent = matchMedia("(prefers-color-scheme: dark)").matches ? "Tema claro" : "Tema oscuro";
-  render();
-  try { await loadBase(); await loadTurno(); }
-  catch(e){ S.loaded = true; setConn(false); toast(e.message || "No se pudo conectar"); $("#app").innerHTML = `<div class="panel"><h2>No se pudo cargar</h2><p class="sub">${esc(e.message)}</p><button class="tool primary" onclick="location.reload()">Reintentar</button></div>`; }
+  if (SES){ hideLogin(); start(); } else { render(); showLogin(); }
 })();

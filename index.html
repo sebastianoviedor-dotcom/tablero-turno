@@ -24,6 +24,8 @@
     <input type="date" class="date-in" id="fecha" aria-label="Fecha del turno">
     <div class="seg" id="turnos" role="group" aria-label="Turno"></div>
     <span class="sep"></span>
+    <span class="conn" id="user-name" title="Usuario"></span>
+    <button class="tool" id="btn-logout">Salir</button>
     <button class="tool" id="btn-theme">Tema oscuro</button>
     <button class="tool" id="btn-mode" aria-pressed="false">Editar plantillas</button>
     <button class="tool primary" id="btn-new">Nuevo turno</button>
@@ -56,6 +58,22 @@
   <label class="who">Encargado <input id="encargado" data-f="encargado" list="lista-enc" placeholder="Nombre de quien lidera" autocomplete="off" maxlength="80"></label>
   <datalist id="lista-enc"></datalist>
 </nav>
+
+<div class="login" id="login" role="dialog" aria-modal="true" aria-labelledby="lg-title">
+  <form class="login-card" id="login-form" autocomplete="on">
+    <div class="brand"><div class="slab"></div><div><h1 id="lg-title">Tablero del turno</h1><p>Inicia sesión para continuar</p></div></div>
+    <label>Usuario<input id="lg-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60"></label>
+    <label>Contraseña<input id="lg-pass" name="password" type="password" autocomplete="current-password" maxlength="100"></label>
+    <div class="field-err" id="login-err" role="alert"></div>
+    <button class="tool primary btn-sign" id="lg-btn" type="submit" style="width:100%">Ingresar</button>
+    <div class="demo" id="demo-box" hidden>
+      <b>Accesos de prueba</b>
+      <div>Toca uno para rellenar los campos:</div>
+      <button type="button" class="tool" data-fill="admin" data-pass="Admin-Turno-2026">admin · Admin-Turno-2026</button>
+      <button type="button" class="tool" data-fill="encargado" data-pass="Encargado-Turno-2026">encargado · Encargado-Turno-2026</button>
+    </div>
+  </form>
+</div>
 
 <main id="app"><div class="loading">Cargando datos…</div></main>
 

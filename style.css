@@ -220,3 +220,17 @@ body[data-mode="editar"] .area-tools{display:flex}
 .area-tools .mini{min-height:36px;padding:0 10px}
 .lane h3 .del-area{display:none}
 .field-err{color:var(--warn);font-size:13px;min-height:18px}
+
+/* ---------- Login ---------- */
+body.locked{overflow:hidden}
+body.locked .topbar,body.locked .balance,body.locked .tabbar,body.locked #app,body.locked .hint{visibility:hidden}
+.login{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:var(--bg);padding:20px}
+.login.show{display:grid}
+.login-card{width:100%;max-width:400px;background:var(--panel);border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:24px;display:flex;flex-direction:column;gap:14px}
+.login-card .brand{margin-bottom:6px}
+.login-card label{display:flex;flex-direction:column;gap:5px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.login-card input{font:500 17px var(--body);color:var(--text);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;min-height:52px}
+.login-card input:focus{border-color:var(--brand-2);outline:none}
+.demo{margin-top:4px;padding:12px;border:1.5px dashed var(--accent);border-radius:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}
+.demo b{color:var(--text);font-family:var(--display)}
+.demo .tool{font-family:var(--mono);font-size:13px;text-align:left}
